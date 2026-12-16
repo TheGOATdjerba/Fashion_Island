@@ -1049,7 +1049,7 @@
       const errEl = document.getElementById("login-error");
       errEl.textContent = "Connexion en cours...";
 
-      if (APPS_SCRIPT_URL === "https://script.google.com/macros/s/AKfycbyYJpiL2KR6U4-cfLo2_E0AQs7ngUUjYgmeR86rmGCRHVotfBQA9WpH1KpSak5K3V4C/exec") {
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("COLLEZ_VOTRE_URL")) {
         errEl.textContent = "Veuillez d'abord configurer l'URL Apps Script dans le code HTML.";
         return;
       }
@@ -1447,6 +1447,6 @@
       }, 3200);
     }
   </script>
-  <footer class="site-signature">© The Good</footer>
+  <footer class="site-signature">© The Goat</footer>
 </body>
 </html>
