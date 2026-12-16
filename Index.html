@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fashion Island — Caisse &amp; Boutique POS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Palette inspirée directement des photos de la boutique Fashion Island :
+         Plafond anthracite foncé, bois brûlé / noyer profond, panneaux OSB chaleureux, éclairage LED ambre chaud */
+      --bg-dark: #181715;
+      --bg-surface: #23201D;
+      --bg-card: #2C2723;
+      --bg-card-hover: #36302B;
+      --wood-walnut: #3B281E;
+      --osb-sand: #D9B98E;
+      --amber-glow: #F2B866;
+      --amber-strong: #E09A3E;
+      --text-main: #F7F3EE;
+      --text-muted: #B8ADA1;
+      --border-subtle: rgba(217, 185, 142, 0.16);
+      --success: #4ADE80;
+      --warning: #FBBF24;
+      --danger: #F87171;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ==================== ÉCRAN DE CONNEXION PIN ==================== */
+    #login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(242, 184, 102, 0.12), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(59, 40, 30, 0.45), transparent 50%),
+        var(--bg-dark);
+    }
+
+    .login-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      padding: 36px 30px;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 30px rgba(242, 184, 102, 0.06);
+    }
+
+    .brand-logo-wrap {
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, var(--wood-walnut), #1D1A17);
+      border: 2px solid var(--amber-glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 22px rgba(242, 184, 102, 0.25);
+    }
+
+    .login-card h1 {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--amber-glow);
+      text-transform: uppercase;
+    }
+
+    .login-card p.subtitle {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin-top: 4px;
+      margin-bottom: 22px;
+    }
+
+    .pin-display {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .pin-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid var(--osb-sand);
+      background: transparent;
+      transition: all 0.15s ease;
+    }
+
+    .pin-dot.filled {
+      background: var(--amber-glow);
+      border-color: var(--amber-glow);
+      box-shadow: 0 0 10px var(--amber-glow);
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .key-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-size: 1.3rem;
+      font-weight: 700;
+      padding: 15px 0;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .key-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--amber-glow);
+    }
+
+    .key-btn:active {
+      transform: scale(0.96);
+    }
+
+    .key-btn.action-ok {
+      background: linear-gradient(135deg, var(--amber-glow), var(--amber-strong));
+      color: #181715;
+      border: none;
+    }
+
+    .key-btn.action-clear {
+      color: var(--danger);
+      font-size: 1rem;
+    }
+
+    .login-error {
+      color: var(--danger);
+      font-size: 0.85rem;
+      min-height: 20px;
+      margin-top: 6px;
+    }
+
+    /* ==================== INTERFACE PRINCIPALE POS ==================== */
+    #pos-app {
+      display: none;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    header.topbar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--amber-glow);
+      letter-spacing: 0.6px;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .caisse-pills {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill strong {
+      color: var(--amber-glow);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+
+    .btn-outline:hover {
+      border-color: var(--amber-glow);
+      color: var(--amber-glow);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 410px;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    @media (max-width: 960px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+      }
+      #pos-app {
+        height: auto;
+      }
+    }
+
+    /* Colonne Catalogue */
+    .catalog-pane {
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .controls-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 220px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .search-box:focus {
+      border-color: var(--amber-glow);
+      box-shadow: 0 0 0 3px rgba(242, 184, 102, 0.15);
+    }
+
+    .cat-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cat-tab {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      padding: 9px 15px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+
+    .cat-tab.active, .cat-tab:hover {
+      background: var(--wood-walnut);
+      color: var(--amber-glow);
+      border-color: var(--amber-glow);
+    }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .product-card {
+      background: linear-gradient(160deg, var(--bg-card), #221E1B);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      padding: 15px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .product-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--osb-sand);
+      opacity: 0.55;
+    }
+
+    .product-card:hover:not(.out-of-stock) {
+      transform: translateY(-2px);
+      border-color: var(--amber-glow);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), 0 0 15px rgba(242, 184, 102, 0.1);
+    }
+
+    .product-card.out-of-stock {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .prod-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .prod-ref {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--osb-sand);
+      background: rgba(217, 185, 142, 0.12);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .prod-stock {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .stock-ok { background: rgba(74, 222, 128, 0.14); color: var(--success); }
+    .stock-low { background: rgba(251, 191, 36, 0.16); color: var(--warning); }
+    .stock-out { background: rgba(248, 113, 113, 0.16); color: var(--danger); }
+
+    .prod-name {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      line-height: 1.3;
+    }
+
+    .prod-variant {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .prod-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding-top: 10px;
+    }
+
+    .prod-price {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--amber-glow);
+    }
+
+    .prod-cat-tag {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* Colonne Panier / Caisse */
+    .cart-pane {
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+      overflow-y: auto;
+    }
+
+    .cart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .cart-header h2 {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--osb-sand);
+    }
+
+    .cart-items {
+      flex: 1;
+      overflow-y: auto;
+      margin: 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 180px;
+    }
+
+    .empty-cart {
+      text-align: center;
+      color: var(--text-muted);
+      margin: auto;
+      font-size: 0.9rem;
+      padding: 30px 10px;
+    }
+
+    .cart-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ci-info {
+      flex: 1;
+    }
+
+    .ci-name {
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .ci-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .ci-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .qty-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .qty-btn:hover {
+      border-color: var(--amber-glow);
+      color: var(--amber-glow);
+    }
+
+    .ci-total {
+      font-weight: 800;
+      font-size: 0.88rem;
+      color: var(--amber-glow);
+      min-width: 72px;
+      text-align: right;
+    }
+
+    /* Zone Remise & Totaux */
+    .checkout-box {
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .remise-row {
+      background: rgba(59, 40, 30, 0.55);
+      border: 1px dashed var(--osb-sand);
+      padding: 10px 12px;
+      border-radius: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .remise-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--osb-sand);
+    }
+
+    .remise-inputs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .remise-inputs select,
+    .remise-inputs input {
+      background: var(--bg-dark);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .remise-inputs input {
+      flex: 1;
+      font-weight: 700;
+      color: var(--amber-glow);
+    }
+
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .summary-line.grand-total {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--amber-glow);
+      padding-top: 6px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .payment-modes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .pay-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      padding: 9px 6px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .pay-btn.active {
+      background: var(--wood-walnut);
+      color: var(--amber-glow);
+      border-color: var(--amber-glow);
+    }
+
+    .btn-validate {
+      background: linear-gradient(135deg, var(--amber-glow), var(--amber-strong));
+      color: #181715;
+      border: none;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(224, 154, 62, 0.3);
+      transition: 0.15s;
+    }
+
+    .btn-validate:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+    }
+
+    .btn-validate:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-card);
+      border: 1px solid var(--amber-glow);
+      color: var(--text-main);
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+      display: none;
+      z-index: 9999;
+    }
+
+    
+    /* ==================== MODALE DÉPENSE RAPIDE CAISSE ==================== */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 9500;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 430px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .modal-header h3 {
+      font-size: 1.05rem;
+      color: var(--amber-glow);
+      font-weight: 800;
+    }
+    .field-group {
+      margin-bottom: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field-group label {
+      font-size: 0.82rem;
+      color: var(--osb-sand);
+      font-weight: 600;
+    }
+    .field-group input,
+    .field-group select {
+      background: var(--bg-dark);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .field-group input:focus,
+    .field-group select:focus {
+      border-color: var(--amber-glow);
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .btn-save-exp {
+      flex: 1;
+      background: linear-gradient(135deg, var(--amber-glow), var(--amber-strong));
+      color: #181715;
+      border: none;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* ==================== ZONE D'IMPRESSION TICKET 80MM ==================== */
+    #receipt-print-area {
+      display: none;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #receipt-print-area, #receipt-print-area * {
+        visibility: visible;
+      }
+      #receipt-print-area {
+        display: block !important;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 76mm;
+        padding: 4mm;
+        background: #fff;
+        color: #000;
+        font-family: 'Courier New', Courier, monospace;
+        font-size: 12px;
+        line-height: 1.35;
+      }
+      .t-center { text-align: center; }
+      .t-bold { font-weight: bold; }
+      .t-line { border-top: 1px dashed #000; margin: 6px 0; }
+      .t-row { display: flex; justify-content: space-between; margin: 3px 0; }
+      .t-total { font-size: 15px; font-weight: bold; margin-top: 5px; }
+    }
+  
+    /* Signature discrète en bas de page */
+    .site-signature {
+      text-align: center;
+      padding: 10px 16px;
+      font-size: 0.72rem;
+      letter-spacing: 0.4px;
+      color: #F7F3EE;
+      opacity: 0.78;
+      background: var(--bg-dark);
+      border-top: 1px solid rgba(217, 185, 142, 0.08);
+    }
+    .site-signature.light-bg {
+      color: #181715;
+      background: #FFFFFF;
+    }
+    @media print {
+      .site-signature { display: none; }
+    }
+
+  
+    .prod-thumb {
+      width: 100%;
+      height: 118px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      background: var(--bg-dark);
+      border: 1px solid rgba(217, 185, 142, 0.14);
+      display: block;
+    }
+    .prod-thumb-placeholder {
+      width: 100%;
+      height: 118px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, rgba(59, 40, 30, 0.55), rgba(24, 23, 21, 0.85));
+      border: 1px dashed rgba(217, 185, 142, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+    }
+    .ci-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid rgba(217, 185, 142, 0.2);
+      flex-shrink: 0;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- ==================== ÉCRAN CONNEXION PIN ==================== -->
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="brand-logo-wrap">
+        <!-- Carte stylisée de l'île de Djerba -->
+        <svg width="52" height="52" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 15.95 29.50 Q 15.40 16.80 22.50 15.20 Q 29.60 13.60 37.15 16.45 Q 44.70 19.30 52.15 19.85 Q 59.60 20.40 60.30 18.50 Q 61.00 16.60 68.95 24.10 Q 76.90 31.60 81.90 32.45 Q 86.90 33.30 87.35 39.35 Q 87.80 45.40 80.25 50.00 Q 72.70 54.60 72.05 61.60 Q 71.40 68.60 69.60 68.40 Q 67.80 68.20 68.90 63.70 Q 70.00 59.20 67.40 59.85 Q 64.80 60.50 62.70 65.15 Q 60.60 69.80 55.40 73.35 Q 50.20 76.90 49.65 81.55 Q 49.10 86.20 47.85 86.00 Q 46.60 85.80 45.85 83.25 Q 45.10 80.70 45.85 75.90 Q 46.60 71.10 41.00 64.75 Q 35.40 58.40 33.45 58.60 Q 31.50 58.80 28.75 60.95 Q 26.00 63.10 25.90 66.15 Q 25.80 69.20 24.75 69.30 Q 23.70 69.40 23.70 70.60 Q 23.70 71.80 22.60 71.55 Q 21.50 71.30 17.80 66.10 Q 14.10 60.90 13.05 55.70 Q 12.00 50.50 14.25 46.35 Q 16.50 42.20 15.95 29.50 Z" fill="#3B281E" stroke="#F2B866" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="52" cy="34" r="2.4" fill="#D9B98E"/>
+        </svg>
+      </div>
+      <h1>Fashion Island</h1>
+      <p class="subtitle">Caisse &amp; Gestion Boutique — Entrez votre code PIN</p>
+
+      <div class="pin-display" id="pin-dots">
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+      </div>
+
+      <div class="keypad">
+        <button class="key-btn" onclick="pressPin('1')">1</button>
+        <button class="key-btn" onclick="pressPin('2')">2</button>
+        <button class="key-btn" onclick="pressPin('3')">3</button>
+        <button class="key-btn" onclick="pressPin('4')">4</button>
+        <button class="key-btn" onclick="pressPin('5')">5</button>
+        <button class="key-btn" onclick="pressPin('6')">6</button>
+        <button class="key-btn" onclick="pressPin('7')">7</button>
+        <button class="key-btn" onclick="pressPin('8')">8</button>
+        <button class="key-btn" onclick="pressPin('9')">9</button>
+        <button class="key-btn action-clear" onclick="clearPin()">Effacer</button>
+        <button class="key-btn" onclick="pressPin('0')">0</button>
+        <button class="key-btn action-ok" onclick="submitLogin()">OK</button>
+      </div>
+
+      <div class="login-error" id="login-error"></div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION CAISSE POS ==================== -->
+  <div id="pos-app">
+    <header class="topbar">
+      <div class="brand-header">
+        <svg width="40" height="40" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 15.95 29.50 Q 15.40 16.80 22.50 15.20 Q 29.60 13.60 37.15 16.45 Q 44.70 19.30 52.15 19.85 Q 59.60 20.40 60.30 18.50 Q 61.00 16.60 68.95 24.10 Q 76.90 31.60 81.90 32.45 Q 86.90 33.30 87.35 39.35 Q 87.80 45.40 80.25 50.00 Q 72.70 54.60 72.05 61.60 Q 71.40 68.60 69.60 68.40 Q 67.80 68.20 68.90 63.70 Q 70.00 59.20 67.40 59.85 Q 64.80 60.50 62.70 65.15 Q 60.60 69.80 55.40 73.35 Q 50.20 76.90 49.65 81.55 Q 49.10 86.20 47.85 86.00 Q 46.60 85.80 45.85 83.25 Q 45.10 80.70 45.85 75.90 Q 46.60 71.10 41.00 64.75 Q 35.40 58.40 33.45 58.60 Q 31.50 58.80 28.75 60.95 Q 26.00 63.10 25.90 66.15 Q 25.80 69.20 24.75 69.30 Q 23.70 69.40 23.70 70.60 Q 23.70 71.80 22.60 71.55 Q 21.50 71.30 17.80 66.10 Q 14.10 60.90 13.05 55.70 Q 12.00 50.50 14.25 46.35 Q 16.50 42.20 15.95 29.50 Z" fill="#3B281E" stroke="#F2B866" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="52" cy="34" r="2.4" fill="#D9B98E"/>
+        </svg>
+        <div>
+          <div class="brand-title">FASHION ISLAND</div>
+          <div class="brand-sub" id="user-badge">Connecté</div>
+        </div>
+      </div>
+
+      <div class="caisse-pills">
+        <div class="pill">Caisse Espèces (Jour): <strong id="stat-cash">0.000 DT</strong></div>
+        <div class="pill">Total Jour: <strong id="stat-total">0.000 DT</strong></div>
+        <div class="pill">Articles vendus: <strong id="stat-items">0</strong></div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn-outline" onclick="openExpenseModal()">+ Dépense / Caisse</button>
+        <button class="btn-outline" onclick="refreshData()">↻ Actualiser Stock</button>
+        <button class="btn-outline" onclick="logout()">Verrouiller</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <!-- Catalogue Articles -->
+      <section class="catalog-pane">
+        <div class="controls-bar">
+          <input type="text" id="search-input" class="search-box"
+                 placeholder="Rechercher par Référence (ex: FEM-001) ou nom d'article..."
+                 oninput="renderProducts()" />
+          <div class="cat-tabs" id="cat-tabs">
+            <button class="cat-tab active" onclick="setCategory('Tous', this)">Tous</button>
+            <button class="cat-tab" onclick="setCategory('Femme', this)">Femme</button>
+            <button class="cat-tab" onclick="setCategory('Homme', this)">Homme</button>
+            <button class="cat-tab" onclick="setCategory('Enfant', this)">Enfant</button>
+            <button class="cat-tab" onclick="setCategory('Accessoires', this)">Accessoires</button>
+          </div>
+        </div>
+
+        <div class="products-grid" id="products-grid"></div>
+      </section>
+
+      <!-- Panier & Encaissement -->
+      <aside class="cart-pane">
+        <div class="cart-header">
+          <h2>Ticket en cours</h2>
+          <button class="btn-outline" style="padding: 4px 10px; font-size: 0.78rem;" onclick="clearCart()">Vider</button>
+        </div>
+
+        <div class="cart-items" id="cart-items">
+          <div class="empty-cart">Cliquez sur un article à gauche pour l'ajouter au ticket.</div>
+        </div>
+
+        <div class="checkout-box">
+          <!-- Case Remise -->
+          <div class="remise-row">
+            <div class="remise-top">
+              <span>Remise / Réduction</span>
+              <span id="max-remise-hint" style="font-size: 0.74rem; color: var(--text-muted);"></span>
+            </div>
+            <div class="remise-inputs">
+              <select id="discount-type" onchange="updateTotals()">
+                <option value="dt">Montant (DT)</option>
+                <option value="pct">Pourcentage (%)</option>
+              </select>
+              <input type="number" id="discount-value" min="0" step="0.5" placeholder="0.000" oninput="updateTotals()" />
+            </div>
+          </div>
+
+          <div class="summary-line">
+            <span>Sous-total brut</span>
+            <span id="subtotal-display">0.000 DT</span>
+          </div>
+          <div class="summary-line" style="color: var(--warning);">
+            <span>Remise accordée</span>
+            <span id="discount-display">- 0.000 DT</span>
+          </div>
+          <div class="summary-line grand-total">
+            <span>NET À PAYER</span>
+            <span id="grand-total-display">0.000 DT</span>
+          </div>
+
+          <div class="payment-modes">
+            <button class="pay-btn active" onclick="selectPayment('Espèces', this)">Espèces</button>
+            <button class="pay-btn" onclick="selectPayment('Carte', this)">Carte</button>
+            <button class="pay-btn" onclick="selectPayment('Virement', this)">Virement</button>
+          </div>
+
+          <button class="btn-validate" id="btn-validate" onclick="completeSale()">
+            Valider la vente &amp; Imprimer Ticket
+          </button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Ticket Thermique 80mm -->
+  <div id="receipt-print-area"></div>
+
+  
+  <!-- ==================== MODALE AJOUT DÉPENSE / FRAIS DIVERS ==================== -->
+  <div class="modal-backdrop" id="expense-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Nouvelle Dépense / Frais Boutique</h3>
+        <button class="btn-outline" style="padding:4px 10px;" onclick="closeExpenseModal()">✕</button>
+      </div>
+      <div class="field-group">
+        <label for="exp-category">Catégorie</label>
+        <select id="exp-category">
+          <option value="Autres">Autres (Air frais, nettoyage, divers)</option>
+          <option value="Emballage & Marketing">Emballage &amp; Marketing</option>
+          <option value="Électricité / Eau / Internet">Électricité / Eau / Internet</option>
+          <option value="Achat Marchandise / Fournisseurs">Achat Marchandise / Fournisseurs</option>
+          <option value="Loyer">Loyer</option>
+          <option value="Salaires">Salaires</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="exp-desc">Description (ex: Air frais, produit nettoyage, petite réparation...)</label>
+        <input type="text" id="exp-desc" placeholder="Ex: Air frais &amp; produits d'entretien" />
+      </div>
+      <div class="field-group">
+        <label for="exp-amount">Montant (DT)</label>
+        <input type="number" id="exp-amount" min="0" step="0.05" placeholder="0.000" />
+      </div>
+      <div class="field-group">
+        <label for="exp-payment">Payé via</label>
+        <select id="exp-payment">
+          <option value="Espèces">Espèces (Sortie de caisse)</option>
+          <option value="Carte">Carte</option>
+          <option value="Virement">Virement</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-outline" onclick="closeExpenseModal()">Annuler</button>
+        <button class="btn-save-exp" id="btn-save-expense" onclick="submitExpense()">Enregistrer la dépense</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // IMPORTANT : COLLEZ ICI L'URL DE VOTRE WEB APP GOOGLE APPS SCRIPT
+    // =========================================================================
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyYJpiL2KR6U4-cfLo2_E0AQs7ngUUjYgmeR86rmGCRHVotfBQA9WpH1KpSak5K3V4C/exec";
+
+    let currentPin = "";
+    let currentUser = null;
+    let boutiqueConfig = {
+      name: "Fashion Island",
+      address: "Djerba, Tunisie",
+      phone: "",
+      receiptMessage: "Merci pour votre visite chez Fashion Island !"
+    };
+    let allProducts = [];
+    let selectedCategory = "Tous";
+    let cart = [];
+    let paymentMode = "Espèces";
+
+    // Gestion clavier physique pour le PIN
+    document.addEventListener("keydown", (e) => {
+      if (document.getElementById("login-screen").style.display !== "none") {
+        if (e.key >= "0" && e.key <= "9") pressPin(e.key);
+        if (e.key === "Backspace") clearPin();
+        if (e.key === "Enter") submitLogin();
+      }
+    });
+
+    function pressPin(digit) {
+      if (currentPin.length < 6) {
+        currentPin += digit;
+        updatePinDots();
+      }
+    }
+
+    function clearPin() {
+      currentPin = "";
+      updatePinDots();
+      document.getElementById("login-error").textContent = "";
+    }
+
+    function updatePinDots() {
+      const dots = document.querySelectorAll(".pin-dot");
+      dots.forEach((d, idx) => {
+        d.classList.toggle("filled", idx < currentPin.length);
+      });
+    }
+
+    async function submitLogin() {
+      if (!currentPin) return;
+      const errEl = document.getElementById("login-error");
+      errEl.textContent = "Connexion en cours...";
+
+      if (APPS_SCRIPT_URL === "https://script.google.com/macros/s/AKfycbyYJpiL2KR6U4-cfLo2_E0AQs7ngUUjYgmeR86rmGCRHVotfBQA9WpH1KpSak5K3V4C/exec") {
+        errEl.textContent = "Veuillez d'abord configurer l'URL Apps Script dans le code HTML.";
+        return;
+      }
+
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "getData", pin: currentPin })
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          errEl.textContent = data.error || "Code PIN incorrect.";
+          currentPin = "";
+          updatePinDots();
+          return;
+        }
+
+        currentUser = data.user;
+        boutiqueConfig = data.config || boutiqueConfig;
+        allProducts = data.products || [];
+        updateDashboardStats(data.todayStats);
+
+        document.getElementById("user-badge").textContent =
+          `${currentUser.name} (${currentUser.role})`;
+        document.getElementById("max-remise-hint").textContent =
+          currentUser.maxDiscount >= 9999 ? "Illimitée" : `Max: ${Number(currentUser.maxDiscount).toFixed(3)} DT`;
+
+        document.getElementById("login-screen").style.display = "none";
+        document.getElementById("pos-app").style.display = "flex";
+        renderProducts();
+      } catch (err) {
+        errEl.textContent = "Erreur réseau : vérifiez votre connexion.";
+      }
+    }
+
+    function logout() {
+      currentPin = "";
+      currentUser = null;
+      cart = [];
+      updatePinDots();
+      document.getElementById("pos-app").style.display = "none";
+      document.getElementById("login-screen").style.display = "flex";
+    }
+
+    async function refreshData() {
+      showToast("Actualisation du stock...");
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "getData", pin: currentPin })
+        });
+        const data = await res.json();
+        if (data.success) {
+          allProducts = data.products || [];
+          updateDashboardStats(data.todayStats);
+          renderProducts();
+          showToast("Stock synchronisé !");
+        }
+      } catch (e) {
+        showToast("Erreur lors de l'actualisation.");
+      }
+    }
+
+    function updateDashboardStats(stats) {
+      if (!stats) return;
+      document.getElementById("stat-cash").textContent = Number(stats.cash || 0).toFixed(3) + " DT";
+      document.getElementById("stat-total").textContent = Number(stats.total || 0).toFixed(3) + " DT";
+      document.getElementById("stat-items").textContent = stats.itemsSold || 0;
+    }
+
+    function setCategory(cat, btn) {
+      selectedCategory = cat;
+      document.querySelectorAll(".cat-tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById("products-grid");
+      const query = document.getElementById("search-input").value.trim().toLowerCase();
+
+      const filtered = allProducts.filter(p => {
+        const matchCat = selectedCategory === "Tous" || p.category.toLowerCase() === selectedCategory.toLowerCase();
+        const matchQuery = !query ||
+          p.ref.toLowerCase().includes(query) ||
+          p.name.toLowerCase().includes(query) ||
+          p.variant.toLowerCase().includes(query);
+        return matchCat && matchQuery;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div style="color: var(--text-muted); grid-column: 1/-1; padding: 20px;">Aucun article trouvé.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const out = p.stockRemaining <= 0;
+        const badgeClass = out ? "stock-out" : (p.stockRemaining <= 3 ? "stock-low" : "stock-ok");
+        const badgeText = out ? "Rupture" : `Stock: ${p.stockRemaining}`;
+        const imgUrl = normalizeImageUrl(p.image || p.photo || "");
+        const mediaHtml = imgUrl
+          ? `<img src="${imgUrl}" alt="${p.name}" class="prod-thumb" onerror="this.style.display='none'" />`
+          : `<div class="prod-thumb-placeholder">Sans photo</div>`;
+        return `
+          <div class="product-card ${out ? 'out-of-stock' : ''}" onclick="${out ? '' : `addToCart('${p.ref}')`}">
+            <div>
+              ${mediaHtml}
+              <div class="prod-top">
+                <span class="prod-ref">${p.ref}</span>
+                <span class="prod-stock ${badgeClass}">${badgeText}</span>
+              </div>
+              <div class="prod-name">${p.name}</div>
+              <div class="prod-variant">${p.variant || 'Standard'}</div>
+            </div>
+            <div class="prod-footer">
+              <span class="prod-price">${Number(p.price).toFixed(3)} DT</span>
+              <span class="prod-cat-tag">${p.category}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function addToCart(ref) {
+      const product = allProducts.find(p => p.ref === ref);
+      if (!product || product.stockRemaining <= 0) return;
+
+      const existing = cart.find(c => c.ref === ref);
+      if (existing) {
+        if (existing.qty >= product.stockRemaining) {
+          showToast("Stock maximum atteint pour cet article !");
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        cart.push({
+          ref: product.ref,
+          name: product.name,
+          variant: product.variant,
+          image: normalizeImageUrl(product.image || product.photo || ""),
+          price: Number(product.price),
+          qty: 1,
+          maxStock: product.stockRemaining
+        });
+      }
+      renderCart();
+    }
+
+    function changeQty(ref, delta) {
+      const item = cart.find(c => c.ref === ref);
+      if (!item) return;
+      const nextQty = item.qty + delta;
+      if (nextQty <= 0) {
+        cart = cart.filter(c => c.ref !== ref);
+      } else if (nextQty > item.maxStock) {
+        showToast("Stock insuffisant.");
+        return;
+      } else {
+        item.qty = nextQty;
+      }
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      document.getElementById("discount-value").value = "";
+      renderCart();
+    }
+
+    function renderCart() {
+      const container = document.getElementById("cart-items");
+      if (!cart.length) {
+        container.innerHTML = `<div class="empty-cart">Cliquez sur un article à gauche pour l'ajouter au ticket.</div>`;
+        updateTotals();
+        return;
+      }
+
+      container.innerHTML = cart.map(item => `
+        <div class="cart-item">
+          ${item.image ? `<img src="${item.image}" alt="${item.name}" class="ci-thumb" onerror="this.style.display='none'" />` : ""}
+          <div class="ci-info">
+            <div class="ci-name">${item.name}</div>
+            <div class="ci-sub">${item.ref} · ${item.price.toFixed(3)} DT</div>
+          </div>
+          <div class="ci-controls">
+            <button class="qty-btn" onclick="changeQty('${item.ref}', -1)">-</button>
+            <span style="font-weight:700; min-width:18px; text-align:center;">${item.qty}</span>
+            <button class="qty-btn" onclick="changeQty('${item.ref}', 1)">+</button>
+          </div>
+          <div class="ci-total">${(item.price * item.qty).toFixed(3)} DT</div>
+        </div>
+      `).join("");
+
+      updateTotals();
+    }
+
+    function getCalculatedTotals() {
+      const subtotal = cart.reduce((acc, item) => acc + (item.price * item.qty), 0);
+      const discType = document.getElementById("discount-type").value;
+      const discInput = Math.max(0, Number(document.getElementById("discount-value").value) || 0);
+
+      let discountDt = discType === "pct" ? (subtotal * (discInput / 100)) : discInput;
+      discountDt = Math.min(subtotal, Math.round(discountDt * 1000) / 1000);
+      const netTotal = Math.max(0, Math.round((subtotal - discountDt) * 1000) / 1000);
+
+      return { subtotal, discountDt, netTotal };
+    }
+
+    function updateTotals() {
+      const { subtotal, discountDt, netTotal } = getCalculatedTotals();
+      document.getElementById("subtotal-display").textContent = subtotal.toFixed(3) + " DT";
+      document.getElementById("discount-display").textContent = "- " + discountDt.toFixed(3) + " DT";
+      document.getElementById("grand-total-display").textContent = netTotal.toFixed(3) + " DT";
+    }
+
+    function selectPayment(mode, btn) {
+      paymentMode = mode;
+      document.querySelectorAll(".pay-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    async function completeSale() {
+      if (!cart.length) {
+        showToast("Ajoutez au moins un article au panier.");
+        return;
+      }
+
+      const { subtotal, discountDt, netTotal } = getCalculatedTotals();
+      if (currentUser && discountDt > currentUser.maxDiscount) {
+        showToast(`Remise max autorisée : ${Number(currentUser.maxDiscount).toFixed(3)} DT`);
+        return;
+      }
+
+      const btn = document.getElementById("btn-validate");
+      btn.disabled = true;
+      btn.textContent = "Enregistrement en cours...";
+
+      const saleItemsSnapshot = [...cart];
+
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "recordSale",
+            pin: currentPin,
+            items: saleItemsSnapshot,
+            discount: discountDt,
+            paymentMode: paymentMode
+          })
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          showToast(data.error || "Erreur lors de l'enregistrement.");
+          btn.disabled = false;
+          btn.textContent = "Valider la vente & Imprimer Ticket";
+          return;
+        }
+
+        // Préparer et lancer l'impression du ticket thermique
+        printThermalReceipt({
+          receiptNumber: data.receiptNumber,
+          timestamp: data.timestamp,
+          items: saleItemsSnapshot,
+          subtotal: subtotal,
+          discount: discountDt,
+          netTotal: netTotal,
+          paymentMode: paymentMode,
+          seller: currentUser.name
+        });
+
+        clearCart();
+        await refreshData();
+        showToast("Vente enregistrée avec succès !");
+      } catch (err) {
+        showToast("Erreur de connexion avec Google Sheets.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Valider la vente & Imprimer Ticket";
+      }
+    }
+
+    function printThermalReceipt(receipt) {
+      const area = document.getElementById("receipt-print-area");
+      const itemsHtml = receipt.items.map(it => `
+        <div class="t-row">
+          <span>${it.qty}x ${it.name} (${it.ref})</span>
+          <span>${(it.price * it.qty).toFixed(3)}</span>
+        </div>
+      `).join("");
+
+      area.innerHTML = `
+        <div class="t-center t-bold" style="font-size:16px;">${boutiqueConfig.name.toUpperCase()}</div>
+        <div class="t-center">${boutiqueConfig.address}</div>
+        ${boutiqueConfig.phone ? `<div class="t-center">Tél: ${boutiqueConfig.phone}</div>` : ""}
+        <div class="t-line"></div>
+        <div>Ticket: ${receipt.receiptNumber}</div>
+        <div>Date: ${receipt.timestamp}</div>
+        <div>Caissier: ${receipt.seller}</div>
+        <div class="t-line"></div>
+        ${itemsHtml}
+        <div class="t-line"></div>
+        <div class="t-row"><span>Sous-total:</span><span>${receipt.subtotal.toFixed(3)} DT</span></div>
+        ${receipt.discount > 0 ? `<div class="t-row"><span>Remise:</span><span>-${receipt.discount.toFixed(3)} DT</span></div>` : ""}
+        <div class="t-row t-total"><span>TOTAL PAYÉ:</span><span>${receipt.netTotal.toFixed(3)} DT</span></div>
+        <div class="t-row"><span>Règlement:</span><span>${receipt.paymentMode}</span></div>
+        <div class="t-line"></div>
+        <div class="t-center" style="margin-top:6px;">${boutiqueConfig.receiptMessage}</div>
+      `;
+
+      setTimeout(() => {
+        window.print();
+      }, 250);
+    }
+
+
+    function openExpenseModal() {
+      document.getElementById("exp-desc").value = "";
+      document.getElementById("exp-amount").value = "";
+      document.getElementById("exp-payment").value = "Espèces";
+      document.getElementById("expense-modal").classList.add("open");
+      setTimeout(() => document.getElementById("exp-desc").focus(), 100);
+    }
+
+    function closeExpenseModal() {
+      document.getElementById("expense-modal").classList.remove("open");
+    }
+
+    async function submitExpense() {
+      const category = document.getElementById("exp-category").value;
+      const description = document.getElementById("exp-desc").value.trim();
+      const amount = Number(document.getElementById("exp-amount").value) || 0;
+      const paymentMode = document.getElementById("exp-payment").value;
+
+      if (!description) {
+        showToast("Ajoutez une courte description (ex: Air frais, nettoyage).");
+        return;
+      }
+      if (amount <= 0) {
+        showToast("Saisissez un montant valide en DT.");
+        return;
+      }
+
+      const btn = document.getElementById("btn-save-expense");
+      btn.disabled = true;
+      btn.textContent = "Enregistrement...";
+
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "recordExpense",
+            pin: currentPin,
+            category: category,
+            description: description,
+            amount: amount,
+            paymentMode: paymentMode
+          })
+        });
+        const data = await res.json();
+        if (!data.success) {
+          showToast(data.error || "Erreur lors de l'enregistrement.");
+          return;
+        }
+        closeExpenseModal();
+        await refreshData();
+        showToast("Dépense ajoutée à l'onglet Dépenses !");
+      } catch (err) {
+        showToast("Erreur réseau lors de l'enregistrement.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Enregistrer la dépense";
+      }
+    }
+
+
+    function normalizeImageUrl(url) {
+      const clean = String(url || "").trim();
+      if (!clean) return "";
+      const driveMatch = clean.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || clean.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (driveMatch && driveMatch[1]) {
+        return `https://drive.google.com/uc?export=view&id=${driveMatch[1]}`;
+      }
+      return clean;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        t.style.display = "none";
+      }, 3200);
+    }
+  </script>
+  <footer class="site-signature">© The Good</footer>
+</body>
+</html>
